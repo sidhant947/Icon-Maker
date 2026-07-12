@@ -59,8 +59,8 @@ const POPULAR_ICONS = [
 ];
 
 const POPULAR_FONTS = [
-    'Inter', 'Roboto', 'Outfit', 'Plus Jakarta Sans', 'Space Grotesk', 
-    'Montserrat', 'Oswald', 'Poppins', 'Raleway', 'Ubuntu', 
+    'Inter', 'Roboto', 'Outfit', 'Plus Jakarta Sans', 'Space Grotesk',
+    'Montserrat', 'Oswald', 'Poppins', 'Raleway', 'Ubuntu',
     'Pacifico', 'Lobster', 'Righteous', 'Comfortaa', 'Cinzel',
     'Abril Fatface', 'Playfair Display', 'Permanent Marker', 'Fredoka One', 'Bungee'
 ];
@@ -130,8 +130,10 @@ const el = {
     resetScale: document.getElementById('reset-scale'),
     fgX: document.getElementById('fg-x'),
     fgXVal: document.getElementById('fg-x-val'),
+    resetX: document.getElementById('reset-x'),
     fgY: document.getElementById('fg-y'),
     fgYVal: document.getElementById('fg-y-val'),
+    resetY: document.getElementById('reset-y'),
     fgRotate: document.getElementById('fg-rotate'),
     fgRotateVal: document.getElementById('fg-rotate-val'),
     resetRotate: document.getElementById('reset-rotate'),
@@ -167,11 +169,11 @@ function initTabs() {
         tab.addEventListener('click', () => {
             el.tabs.forEach(t => t.classList.remove('active'));
             el.tabContents.forEach(c => c.classList.remove('active'));
-            
+
             tab.classList.add('active');
             const targetTab = tab.getAttribute('data-tab');
             document.getElementById(`tab-${targetTab}`).classList.add('active');
-            
+
             state.mode = targetTab;
             updatePreview();
         });
@@ -180,7 +182,7 @@ function initTabs() {
 
 function initMaterialIcons() {
     renderIconsGrid(POPULAR_ICONS);
-    
+
     el.iconSearch.addEventListener('input', (e) => {
         const query = e.target.value.toLowerCase().trim();
         const filtered = POPULAR_ICONS.filter(icon => icon.includes(query));
@@ -204,7 +206,7 @@ function initMaterialIcons() {
 
 function renderIconsGrid(iconsList, searchQuery = '') {
     el.iconsGrid.innerHTML = '';
-    
+
     if (searchQuery && !iconsList.includes(searchQuery) && searchQuery.match(/^[a-z0-9_]+$/)) {
         const customBtn = document.createElement('button');
         customBtn.className = `grid-icon-item ${state.selectedIcon === searchQuery ? 'active' : ''}`;
@@ -230,7 +232,7 @@ function renderIconsGrid(iconsList, searchQuery = '') {
         el.iconsGrid.innerHTML = `<div style="grid-column: span 4; text-align: center; font-size: 0.75rem; color: var(--bg-black); padding: 20px 0; opacity: 0.6;">No icons found</div>`;
         return;
     }
-    
+
     iconsList.forEach(iconName => {
         const iconBtn = document.createElement('button');
         iconBtn.className = `grid-icon-item ${state.selectedIcon === iconName ? 'active' : ''}`;
@@ -259,7 +261,7 @@ function initFonts() {
         const query = e.target.value.trim();
         const queryLower = query.toLowerCase();
         const filtered = POPULAR_FONTS.filter(font => font.toLowerCase().includes(queryLower));
-        
+
         if (query && !filtered.some(f => f.toLowerCase() === queryLower)) {
             const prettyName = query.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
             filtered.unshift(prettyName);
@@ -274,11 +276,11 @@ function renderFontSuggestions(fontsList) {
         const fontItem = document.createElement('div');
         fontItem.className = `font-item ${state.fontFamily === font ? 'active' : ''}`;
         fontItem.style.fontFamily = `"${font}", sans-serif`;
-        
+
         const isCustom = !POPULAR_FONTS.includes(font);
         const label = isCustom ? 'Load Font' : 'Apply';
         fontItem.innerHTML = `<span>${font}</span><span style="font-size: 0.65rem; opacity: 0.6;">${label}</span>`;
-        
+
         fontItem.addEventListener('click', () => {
             document.querySelectorAll('.font-item').forEach(f => f.classList.remove('active'));
             fontItem.classList.add('active');
@@ -293,15 +295,77 @@ function renderFontSuggestions(fontsList) {
     });
 }
 
-function loadGoogleFont(fontName) {
-    const fontId = `gfont-${fontName.replace(/\s+/g, '-').toLowerCase()}`;
-    if (document.getElementById(fontId)) return;
-    
-    const link = document.createElement('link');
-    link.id = fontId;
-    link.rel = 'stylesheet';
-    link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(fontName)}:wght@400;700&display=swap`;
-    document.head.appendChild(link);
+async function loadGoogleFont(fontName) {
+    const normalizedName = fontName.trim();
+    if (!normalizedName) return;
+
+
+    if (normalizedName === 'Plus Jakarta Sans' || normalizedName === 'Space Grotesk') {
+        return;
+    }
+
+    const fontKey = `gfont-${normalizedName.replace(/\s+/g, '-').toLowerCase()}`;
+
+
+    for (let f of document.fonts) {
+        if (f.family.toLowerCase() === normalizedName.toLowerCase()) {
+            return;
+        }
+    }
+
+    try {
+        const cache = await caches.open('local-fonts-cache');
+        const cacheKey = `https://local-fonts-cache/${fontKey}.woff2`;
+        let response = await cache.match(cacheKey);
+
+        let fontBuffer;
+        if (response) {
+            fontBuffer = await response.arrayBuffer();
+        } else {
+
+            const cssUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(normalizedName)}:wght@400;700&display=swap`;
+            const cssResponse = await fetch(cssUrl, {
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.0.0 Safari/537.36'
+                }
+            });
+            if (!cssResponse.ok) throw new Error(`Google CSS fetch failed: ${cssResponse.statusText}`);
+            const cssText = await cssResponse.text();
+
+
+            const woff2Regex = /url\((https:\/\/fonts\.gstatic\.com\/s\/[^\/]+\/v\d+\/[^)]+\.woff2)\)/g;
+            const matches = [...cssText.matchAll(woff2Regex)];
+            if (!matches || matches.length === 0) {
+                throw new Error(`Could not parse woff2 font URL from Google Fonts CSS for ${normalizedName}`);
+            }
+
+
+            const woff2Url = matches[matches.length - 1][1];
+
+
+            const woff2Response = await fetch(woff2Url);
+            if (!woff2Response.ok) throw new Error(`Woff2 fetch failed: ${woff2Response.statusText}`);
+            fontBuffer = await woff2Response.arrayBuffer();
+
+
+            const cacheResponse = new Response(fontBuffer, {
+                headers: { 'Content-Type': 'font/woff2' }
+            });
+            await cache.put(cacheKey, cacheResponse);
+        }
+
+
+        const fontFace = new FontFace(normalizedName, fontBuffer);
+        const loadedFace = await fontFace.load();
+        document.fonts.add(loadedFace);
+
+
+        if (typeof updatePreview === 'function') {
+            updatePreview();
+        }
+    } catch (err) {
+        console.error(`Error dynamically loading or caching font "${normalizedName}":`, err);
+    }
 }
 
 function initImageUpload() {
@@ -349,7 +413,7 @@ function handleImageFile(file) {
     reader.onload = (e) => {
         state.uploadedImage = e.target.result;
         state.uploadedFilename = file.name;
-        
+
         el.uploadedFilename.textContent = file.name;
         el.dropZone.style.display = 'none';
         el.imageInfoBox.style.display = 'flex';
@@ -408,7 +472,7 @@ function renderPixelArtCanvas() {
         for (let x = 0; x < size; x++) {
             const cell = document.createElement('div');
             cell.className = 'pixel-cell';
-            
+
             const key = `${x},${y}`;
             if (state.pixelData[key]) {
                 cell.style.backgroundColor = state.pixelData[key];
@@ -445,10 +509,10 @@ function initColorsAndStyling() {
         btn.addEventListener('click', () => {
             el.bgModeButtons.forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            
+
             const mode = btn.getAttribute('data-bg-mode');
             state.bgMode = mode;
-            
+
             if (mode === 'solid') {
                 el.solidBgPicker.style.display = 'flex';
                 el.gradientBgPicker.style.display = 'none';
@@ -511,9 +575,23 @@ function initTransforms() {
         updatePreview();
     });
 
+    el.resetX.addEventListener('click', () => {
+        state.offsetX = 0;
+        el.fgX.value = 0;
+        el.fgXVal.textContent = '0px';
+        updatePreview();
+    });
+
     el.fgY.addEventListener('input', (e) => {
         state.offsetY = parseInt(e.target.value);
         el.fgYVal.textContent = `${state.offsetY}px`;
+        updatePreview();
+    });
+
+    el.resetY.addEventListener('click', () => {
+        state.offsetY = 0;
+        el.fgY.value = 0;
+        el.fgYVal.textContent = '0px';
         updatePreview();
     });
 
@@ -539,12 +617,12 @@ function initMasks() {
         btn.addEventListener('click', () => {
             el.maskButtons.forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            
+
             const mask = btn.getAttribute('data-mask');
             state.mask = mask;
-            
+
             el.adaptiveIcon.className = 'adaptive-icon-container';
-            
+
             if (mask !== 'none') {
                 el.adaptiveIcon.classList.add(`mask-${mask}`);
             } else {
@@ -592,27 +670,27 @@ function updatePreview() {
     el.previewFg.style.filter = state.darkTheme ? 'brightness(0) saturate(100%) invert(85%) sepia(20%) saturate(1000%) hue-rotate(180deg)' : '';
 
     el.previewFg.innerHTML = '';
-    
+
     if (state.mode === 'material') {
         const iconSpan = document.createElement('span');
         iconSpan.className = 'material-icons fg-render-icon';
         iconSpan.style.color = computedFg;
         iconSpan.textContent = state.selectedIcon;
         el.previewFg.appendChild(iconSpan);
-    } 
+    }
     else if (state.mode === 'text') {
         const textSpan = document.createElement('span');
         textSpan.className = 'fg-render-text';
         textSpan.style.fontFamily = `"${state.fontFamily}", sans-serif`;
         textSpan.style.color = computedFg;
         textSpan.textContent = state.text;
-        
+
         const len = state.text.length || 1;
         const fontSize = Math.max(24, Math.min(140, 140 * (2.2 / Math.max(2.2, len))));
         textSpan.style.fontSize = `${fontSize}px`;
-        
+
         el.previewFg.appendChild(textSpan);
-    } 
+    }
     else if (state.mode === 'image') {
         if (state.uploadedImage) {
             const img = document.createElement('img');
@@ -626,21 +704,21 @@ function updatePreview() {
             fallback.textContent = 'image';
             el.previewFg.appendChild(fallback);
         }
-    } 
+    }
     else if (state.mode === 'pixel') {
         const gridCanvas = document.createElement('canvas');
         const s = state.pixelGridSize;
         gridCanvas.width = s;
         gridCanvas.height = s;
         const ctx = gridCanvas.getContext('2d');
-        
+
         ctx.clearRect(0, 0, s, s);
         for (let key in state.pixelData) {
             const [x, y] = key.split(',').map(Number);
             ctx.fillStyle = state.pixelData[key];
             ctx.fillRect(x, y, 1, 1);
         }
-        
+
         const img = document.createElement('img');
         img.className = 'fg-render-pixel-canvas';
         img.src = gridCanvas.toDataURL();
@@ -652,9 +730,9 @@ async function drawLayerToCanvas(canvas, type) {
     const ctx = canvas.getContext('2d');
     const W = canvas.width;
     const H = canvas.height;
-    
+
     ctx.clearRect(0, 0, W, H);
-    
+
     if (type === 'background') {
         if (state.bgMode === 'solid') {
             ctx.fillStyle = state.bgColor;
@@ -665,32 +743,32 @@ async function drawLayerToCanvas(canvas, type) {
             const y1 = H / 2 - Math.sin(angleRad) * H / 2;
             const x2 = W / 2 + Math.cos(angleRad) * W / 2;
             const y2 = H / 2 + Math.sin(angleRad) * H / 2;
-            
+
             const grad = ctx.createLinearGradient(x1, y1, x2, y2);
             grad.addColorStop(0, state.bgGrad1);
             grad.addColorStop(1, state.bgGrad2);
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, W, H);
         }
-    } 
+    }
     else if (type === 'foreground') {
         ctx.save();
-        
+
         const relativeX = (state.offsetX / 300) * W;
         const relativeY = (state.offsetY / 300) * H;
         const relativeScale = state.scale / 100;
-        
+
         ctx.translate(W / 2 + relativeX, H / 2 + relativeY);
         ctx.scale(relativeScale, relativeScale);
         ctx.rotate((state.rotation * Math.PI) / 180);
-        
+
         if (state.mode === 'material') {
             ctx.fillStyle = state.fgColor;
             ctx.font = `${W * 0.6}px 'Material Icons'`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(state.selectedIcon, 0, 0);
-        } 
+        }
         else if (state.mode === 'text') {
             ctx.fillStyle = state.fgColor;
             const len = state.text.length || 1;
@@ -699,7 +777,7 @@ async function drawLayerToCanvas(canvas, type) {
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(state.text, 0, 0);
-        } 
+        }
         else if (state.mode === 'image' && state.uploadedImage) {
             const img = new Image();
             await new Promise((resolve) => {
@@ -707,32 +785,32 @@ async function drawLayerToCanvas(canvas, type) {
                 img.src = state.uploadedImage;
             });
             const size = W * 0.8;
-            ctx.drawImage(img, -size/2, -size/2, size, size);
-        } 
+            ctx.drawImage(img, -size / 2, -size / 2, size, size);
+        }
         else if (state.mode === 'pixel') {
             const offscreenPixelCanvas = document.createElement('canvas');
             const nativeSize = 512;
             offscreenPixelCanvas.width = nativeSize;
             offscreenPixelCanvas.height = nativeSize;
             const pCtx = offscreenPixelCanvas.getContext('2d');
-            
+
             const s = state.pixelGridSize;
             const cellSize = nativeSize / s;
-            
+
             for (let key in state.pixelData) {
                 const [px, py] = key.split(',').map(Number);
                 pCtx.fillStyle = state.pixelData[key];
-                
+
                 const startX = Math.floor(px * cellSize);
                 const startY = Math.floor(py * cellSize);
                 const nextX = Math.floor((px + 1) * cellSize);
                 const nextY = Math.floor((py + 1) * cellSize);
-                
+
                 pCtx.fillRect(startX, startY, nextX - startX, nextY - startY);
             }
-            
+
             ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(offscreenPixelCanvas, -W/2, -H/2, W, H);
+            ctx.drawImage(offscreenPixelCanvas, -W / 2, -H / 2, W, H);
         }
         ctx.restore();
     }
@@ -742,15 +820,15 @@ async function renderComposedIcon(canvas) {
     const ctx = canvas.getContext('2d');
     const W = canvas.width;
     const H = canvas.height;
-    
+
     await drawLayerToCanvas(canvas, 'background');
-    
+
     const fgCanvas = document.createElement('canvas');
     fgCanvas.width = W;
     fgCanvas.height = H;
-    
+
     await drawLayerToCanvas(fgCanvas, 'foreground');
-    
+
     ctx.drawImage(fgCanvas, 0, 0);
 }
 
@@ -759,7 +837,7 @@ el.btnExportSingle.addEventListener('click', () => {
         try {
             await renderComposedIcon(el.exportCanvas);
             const dataUrl = el.exportCanvas.toDataURL('image/png');
-            
+
             const link = document.createElement('a');
             link.download = `icon.png`;
             link.href = dataUrl;
@@ -776,7 +854,7 @@ el.btnExportAndroid.addEventListener('click', async () => {
         if (typeof JSZip === 'undefined') {
             throw new Error("The JSZip library failed to load. Please verify your internet connection or use a different browser.");
         }
-        
+
         const zip = new JSZip();
         const dpSizes = {
             'mipmap-mdpi': 108,
@@ -787,26 +865,26 @@ el.btnExportAndroid.addEventListener('click', async () => {
         };
 
         const offscreenCanvas = document.createElement('canvas');
-        
+
         for (let folder in dpSizes) {
             const size = dpSizes[folder];
             offscreenCanvas.width = size;
             offscreenCanvas.height = size;
-            
+
             await drawLayerToCanvas(offscreenCanvas, 'background');
             const bgData = offscreenCanvas.toDataURL('image/png').split(',')[1];
-            zip.file(`res/${folder}/ic_launcher_background.png`, bgData, {base64: true});
-            
+            zip.file(`res/${folder}/ic_launcher_background.png`, bgData, { base64: true });
+
             await drawLayerToCanvas(offscreenCanvas, 'foreground');
             const fgData = offscreenCanvas.toDataURL('image/png').split(',')[1];
-            zip.file(`res/${folder}/ic_launcher_foreground.png`, fgData, {base64: true});
+            zip.file(`res/${folder}/ic_launcher_foreground.png`, fgData, { base64: true });
 
             const composedCanvas = document.createElement('canvas');
             composedCanvas.width = size;
             composedCanvas.height = size;
             await renderComposedIcon(composedCanvas);
             const composedData = composedCanvas.toDataURL('image/png').split(',')[1];
-            zip.file(`res/${folder}/ic_launcher.png`, composedData, {base64: true});
+            zip.file(`res/${folder}/ic_launcher.png`, composedData, { base64: true });
         }
 
         const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
@@ -823,9 +901,9 @@ el.btnExportAndroid.addEventListener('click', async () => {
         rootIconCanvas.height = 512;
         await renderComposedIcon(rootIconCanvas);
         const rootIconData = rootIconCanvas.toDataURL('image/png').split(',')[1];
-        zip.file('icon.png', rootIconData, {base64: true});
+        zip.file('icon.png', rootIconData, { base64: true });
 
-        const content = await zip.generateAsync({type: 'blob'});
+        const content = await zip.generateAsync({ type: 'blob' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(content);
         link.download = 'android_icons.zip';

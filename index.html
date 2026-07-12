@@ -5,18 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Icon Maker</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Material+Icons&display=swap"
-        rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script>
-        if (typeof JSZip === 'undefined') {
-            document.write('<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"><\/script>');
-        }
-    </script>
+    <script src="jszip.min.js"></script>
 </head>
 
 <body>
@@ -65,10 +55,10 @@
                                 placeholder="Initials (e.g. ADAPTIVE)">
                         </div>
                         <div class="control-group">
-                            <label for="font-search">Google Fonts Search</label>
+                            <label for="font-search">Search Fonts</label>
                             <div class="search-input-wrapper">
                                 <span class="material-icons search-icon">font_download</span>
-                                <input type="text" id="font-search" placeholder="Search Google Font...">
+                                <input type="text" id="font-search" placeholder="Search system & local fonts...">
                             </div>
                             <div class="font-suggestions" id="font-suggestions-list">
                             </div>
@@ -181,12 +171,16 @@
                         <div class="control-group half">
                             <div class="slider-label-row">
                                 <label for="fg-x">Offset X: <span id="fg-x-val">0px</span></label>
+                                <button class="reset-icon-btn" id="reset-x"><span
+                                        class="material-icons">settings_backup_restore</span></button>
                             </div>
                             <input type="range" id="fg-x" min="-100" max="100" value="0">
                         </div>
                         <div class="control-group half">
                             <div class="slider-label-row">
                                 <label for="fg-y">Offset Y: <span id="fg-y-val">0px</span></label>
+                                <button class="reset-icon-btn" id="reset-y"><span
+                                        class="material-icons">settings_backup_restore</span></button>
                             </div>
                             <input type="range" id="fg-y" min="-100" max="100" value="0">
                         </div>
