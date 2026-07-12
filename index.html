@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Icon Maker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Material+Icons&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        if (typeof JSZip === 'undefined') {
+            document.write('<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"><\/script>');
+        }
+    </script>
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="control-sections-wrapper">
+                <div class="section-card">
+                    <div class="tab-buttons">
+                        <button class="tab-btn active" data-tab="material">
+                            <span class="material-icons">palette</span>
+                            <span>Icon</span>
+                        </button>
+                        <button class="tab-btn" data-tab="text">
+                            <span class="material-icons">title</span>
+                            <span>Text</span>
+                        </button>
+                        <button class="tab-btn" data-tab="image">
+                            <span class="material-icons">image</span>
+                            <span>Image</span>
+                        </button>
+                        <button class="tab-btn" data-tab="pixel">
+                            <span class="material-icons">grid_on</span>
+                            <span>Pixel Art</span>
+                        </button>
+                    </div>
+
+                    <div class="tab-content active" id="tab-material">
+                        <div class="control-group">
+                            <label for="icon-search">Search Material Icons</label>
+                            <div class="search-input-wrapper">
+                                <span class="material-icons search-icon">search</span>
+                                <input type="text" id="icon-search"
+                                    placeholder="Search (e.g. android, home, settings)...">
+                            </div>
+                        </div>
+                        <div class="icon-grid-container">
+                            <div class="icon-grid" id="material-icons-grid">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-text">
+                        <div class="control-group">
+                            <label for="fg-text">Text Content</label>
+                            <input type="text" id="fg-text" value="A" maxlength="10"
+                                placeholder="Initials (e.g. ADAPTIVE)">
+                        </div>
+                        <div class="control-group">
+                            <label for="font-search">Google Fonts Search</label>
+                            <div class="search-input-wrapper">
+                                <span class="material-icons search-icon">font_download</span>
+                                <input type="text" id="font-search" placeholder="Search Google Font...">
+                            </div>
+                            <div class="font-suggestions" id="font-suggestions-list">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-image">
+                        <div class="upload-area" id="drop-zone">
+                            <span class="material-icons upload-icon">cloud_upload</span>
+                            <p>Drag & Drop Foreground Image or <strong>Browse</strong></p>
+                            <span class="upload-limits">PNG, JPEG (Recommended transparent)</span>
+                            <input type="file" id="fg-image-input" accept="image/*" style="display: none;">
+                        </div>
+                        <div class="image-preview-info" id="image-info-box" style="display: none;">
+                            <span class="material-icons">check_circle</span>
+                            <span class="filename" id="uploaded-filename">image.png</span>
+                            <button class="remove-btn" id="btn-remove-image"><span
+                                    class="material-icons">delete</span></button>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-pixel">
+                        <div class="pixel-controls">
+                            <div class="control-row">
+                                <div class="control-group half">
+                                    <label for="pixel-grid-size">Grid: <span id="grid-size-val">8x8</span></label>
+                                    <input type="range" id="pixel-grid-size" min="4" max="16" step="1" value="8">
+                                </div>
+                                <div class="control-group half">
+                                    <label for="pixel-color">Pencil</label>
+                                    <div class="color-picker-wrapper">
+                                        <input type="color" id="pixel-color" value="#ffffff">
+                                        <span class="color-hex" id="pixel-color-hex">#FFFFFF</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="pixel-tools">
+                                <button class="btn btn-secondary btn-sm active" id="btn-pixel-draw">
+                                    <span class="material-icons">edit</span> Draw
+                                </button>
+                                <button class="btn btn-secondary btn-sm" id="btn-pixel-erase">
+                                    <span class="material-icons">layers_clear</span> Erase
+                                </button>
+                                <button class="btn btn-secondary btn-sm" id="btn-pixel-clear">
+                                    <span class="material-icons">delete</span> Clear
+                                </button>
+                            </div>
+                            <div class="pixel-art-canvas-container">
+                                <div class="pixel-grid" id="pixel-grid-canvas"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <h2 class="section-title">Color & Styling</h2>
+
+                    <div class="control-group">
+                        <label>Background Layer</label>
+                        <div class="bg-mode-selector">
+                            <button class="bg-mode-btn active" data-bg-mode="solid">Solid</button>
+                            <button class="bg-mode-btn" data-bg-mode="gradient">Gradient</button>
+                        </div>
+
+                        <div class="color-picker-wrapper margin-top" id="solid-bg-picker">
+                            <input type="color" id="bg-color" value="#1a73e8">
+                            <span class="color-hex" id="bg-color-hex">#1A73E8</span>
+                        </div>
+
+                        <div class="gradient-controls" id="gradient-bg-picker" style="display: none;">
+                            <div class="control-row">
+                                <div class="color-picker-wrapper">
+                                    <input type="color" id="bg-grad-1" value="#1a73e8">
+                                    <span class="color-hex" id="bg-grad-1-hex">#1A73E8</span>
+                                </div>
+                                <div class="color-picker-wrapper">
+                                    <input type="color" id="bg-grad-2" value="#0d47a1">
+                                    <span class="color-hex" id="bg-grad-2-hex">#0D47A1</span>
+                                </div>
+                            </div>
+                            <div class="control-group mini">
+                                <label for="bg-grad-angle">Angle: <span id="grad-angle-val">135°</span></label>
+                                <input type="range" id="bg-grad-angle" min="0" max="360" value="135">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="fg-color">Foreground Color / Tint</label>
+                        <div class="color-picker-wrapper">
+                            <input type="color" id="fg-color" value="#ffffff">
+                            <span class="color-hex" id="fg-color-hex">#FFFFFF</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <h2 class="section-title">Foreground Transform</h2>
+
+                    <div class="control-group">
+                        <div class="slider-label-row">
+                            <label for="fg-scale">Scale: <span id="scale-val">60%</span></label>
+                            <button class="reset-icon-btn" id="reset-scale"><span
+                                    class="material-icons">settings_backup_restore</span></button>
+                        </div>
+                        <input type="range" id="fg-scale" min="10" max="150" value="60">
+                    </div>
+
+                    <div class="control-row">
+                        <div class="control-group half">
+                            <div class="slider-label-row">
+                                <label for="fg-x">Offset X: <span id="fg-x-val">0px</span></label>
+                            </div>
+                            <input type="range" id="fg-x" min="-100" max="100" value="0">
+                        </div>
+                        <div class="control-group half">
+                            <div class="slider-label-row">
+                                <label for="fg-y">Offset Y: <span id="fg-y-val">0px</span></label>
+                            </div>
+                            <input type="range" id="fg-y" min="-100" max="100" value="0">
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="slider-label-row">
+                            <label for="fg-rotate">Rotation: <span id="fg-rotate-val">0°</span></label>
+                            <button class="reset-icon-btn" id="reset-rotate"><span
+                                    class="material-icons">settings_backup_restore</span></button>
+                        </div>
+                        <input type="range" id="fg-rotate" min="-180" max="180" value="0">
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="preview-workspace">
+            <div class="preview-stage">
+                <div class="icon-canvas-wrapper" id="mask-container">
+                    <div class="adaptive-icon-container" id="adaptive-icon">
+                        <div class="layer background-layer" id="preview-bg"></div>
+                        <div class="layer foreground-layer" id="preview-fg">
+                        </div>
+                    </div>
+                    <div class="safe-zone-overlay" id="safe-zone"></div>
+                </div>
+            </div>
+
+            <footer class="workspace-footer">
+                <div class="mask-options">
+                    <span class="label">Mask Preview Shape:</span>
+                    <div class="mask-buttons">
+                        <button class="mask-btn" data-mask="circle" title="Circle">
+                            <span class="mask-shape circle"></span>
+                            <span>Circle</span>
+                        </button>
+                        <button class="mask-btn" data-mask="squircle" title="Squircle">
+                            <span class="mask-shape squircle"></span>
+                            <span>Squircle</span>
+                        </button>
+                        <button class="mask-btn" data-mask="rounded-square" title="Rounded Square">
+                            <span class="mask-shape rounded-square"></span>
+                            <span>Rounded</span>
+                        </button>
+                        <button class="mask-btn" data-mask="teardrop" title="Teardrop">
+                            <span class="mask-shape teardrop"></span>
+                            <span>Teardrop</span>
+                        </button>
+                        <button class="mask-btn active" data-mask="none" title="Unmasked (Full 108dp Layer)">
+                            <span class="mask-shape none"></span>
+                            <span>Full Layer</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="preview-toggles">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-safe-zone">
+                        <span class="slider-toggle"></span>
+                        <span class="toggle-label">Show Safe Zone</span>
+                    </label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-dark-theme">
+                        <span class="slider-toggle"></span>
+                        <span class="toggle-label">Mobile Dark Theme</span>
+                    </label>
+                </div>
+
+                <div class="export-actions">
+                    <button class="btn btn-secondary" id="btn-export-single">
+                        <span class="material-icons">download</span> Download Quick PNG (512x512)
+                    </button>
+                    <button class="btn btn-primary" id="btn-export-android">
+                        <span class="material-icons">archive</span> Export Android Project ZIP
+                    </button>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <svg width="0" height="0" style="position: absolute;">
+        <defs>
+            <clipPath id="squircle-clip" clipPathUnits="objectBoundingBox">
+                <path
+                    d="M 0.5,0 C 0.78,0 0.93,0.07 0.97,0.3 C 1,0.42 1,0.5 1,0.5 C 1,0.5 1,0.58 0.97,0.7 C 0.93,0.93 0.78,1 0.5,1 C 0.22,1 0.07,0.93 0.03,0.7 C 0,0.58 0,0.5 0,0.5 C 0,0.5 0,0.42 0.03,0.3 C 0.07,0.07 0.22,0 0.5,0 Z" />
+            </clipPath>
+            <clipPath id="teardrop-clip" clipPathUnits="objectBoundingBox">
+                <path
+                    d="M 0.5,0 C 0.776,0 1,0.224 1,0.5 L 1,1 L 0.5,1 C 0.224,1 0,0.776 0,0.5 C 0,0.224 0.224,0 0.5,0 Z" />
+            </clipPath>
+        </defs>
+    </svg>
+
+    <canvas id="export-canvas" width="512" height="512" style="display: none;"></canvas>
+    <script src="app.js"></script>
+</body>
+
+</html>
